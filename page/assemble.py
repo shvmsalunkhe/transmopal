@@ -3,7 +3,7 @@
     python assemble.py app.html            (in place)
 
 - the CAD KERNEL BRIDGE block is replaced by cadkernel.js
-- the DESIGN PATCHES block (design.js) is inserted before </body> (or replaced)
+- the DESIGN PATCHES (design.js) and LOAD CHECKS (loads.js) blocks are inserted before </body> (or replaced)
 Every other byte of the page is kept.
 """
 import re, sys, io
@@ -22,9 +22,10 @@ def block(marker, new_js, required=True):
         raise SystemExit('block not found: ' + marker)
     return False
 block('CAD KERNEL BRIDGE', io.open(here + '/cadkernel.js', encoding='utf-8').read())
-d = io.open(here + '/design.js', encoding='utf-8').read()
-if not block('DESIGN PATCHES', d, required=False):
-    i = s.rfind('</body>')
-    s = s[:i] + '<script>\n' + d.strip() + '\n</script>\n' + s[i:]
+for marker, name in (('DESIGN PATCHES', '/design.js'), ('LOAD CHECKS', '/loads.js')):
+    d = io.open(here + name, encoding='utf-8').read()
+    if not block(marker, d, required=False):
+        i = s.rfind('</body>')
+        s = s[:i] + '<script>\n' + d.strip() + '\n</script>\n' + s[i:]
 io.open(p, 'w', encoding='utf-8', newline='').write(s)
 print('assembled', p, len(s))

@@ -8,7 +8,7 @@ const { chromium } = require('playwright-core');
 const ROUNDS = Number(process.argv[2]) || 40;
 const SEED = Number(process.argv[3]) || 1;
 const PAGE = 'file:///' + path.resolve(__dirname, '../../page/app.html').replace(/\\/g, '/').replace(/ /g, '%20');
-const MECHS = ['spur', 'helical', 'bevel', 'worm', 'compound', 'planetary', 'cycloidal', 'harmonic', 'timing', 'chain', 'vbelt', 'capstan'];
+const MECHS = process.env.MTD_MECHS ? process.env.MTD_MECHS.split(',') : ['spur', 'helical', 'bevel', 'worm', 'compound', 'planetary', 'cycloidal', 'harmonic', 'timing', 'chain', 'vbelt', 'capstan'];
 
 // what a user might type: [lowest, highest] per field
 const RANGE = {
@@ -34,7 +34,7 @@ const int = ([a, b]) => a + Math.floor(rnd() * (b - a + 1));
     page.on('pageerror', e => pageErrors.push(String(e).slice(0, 200)));
     await page.goto(PAGE);
     await page.waitForFunction(() => window.Journey && window.MTD_DRIVE, null, { timeout: 60000 });
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => { window.__mtdResetting = true; localStorage.clear(); });
     await page.reload();
     await page.waitForFunction(() => window.Journey && window.MTD_DRIVE, null, { timeout: 60000 });
     await page.evaluate(m => { Journey.choose(m); Journey.go(2); Journey.applyReq(); Journey.go(3); }, mech);
@@ -127,6 +127,6 @@ const int = ([a, b]) => a + Math.floor(rnd() * (b - a + 1));
   const lines = [`# Robot test report`, ``, `${new Date().toISOString().slice(0, 16)} UTC, seed ${SEED}, ${actions} actions, ${checks} checks, **${list.length} kinds of problem**.`, ``];
   for (const [key, f] of list) lines.push(`## ${key} (${f.count}×)`, f.detail, `Last steps: ${f.steps.join(' → ')}`, ``);
   if (!list.length) lines.push('No rule was broken.');
-  fs.writeFileSync(path.join(__dirname, 'report.md'), lines.join('\n'));
+  fs.writeFileSync(path.join(__dirname, `report${process.env.MTD_PART || ''}.md`), lines.join('\n'));
   console.log(lines.slice(0, 3).join('\n'));
 })();

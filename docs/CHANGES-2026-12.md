@@ -49,3 +49,12 @@
 Recommendation: keep the steel shaft + printed cam. A one-piece print is acceptable
 only for a light-duty demonstrator (PETG or PA-CF, ≥ 4 perimeters, 100 % infill,
 journals reamed, no retaining-ring grooves).
+
+## 1.5.0 (page/loads.js, R8)
+
+- Typed sizes (module, face width, wall and so on) are stored in `project.inputs` and restored at start. Before, only tooth counts and module-tab values survived a restart.
+- Load checks for all eight gearboxes: Lewis, bevel cone factor, Buckingham worm wheel bending, worm efficiency and heat, Hertz flank and pin contact, flexspline ring bending and twist, PV of the cycloidal cam. Assumed numbers (duty factors 1 / 0.5 / 0.3, friction, 1.5 load share, 12 W/m2K) are in `ASSUME` at the top of the file. Not covered: tooth wear, moisture, impact, print defects.
+- Sizes nobody typed follow the load when step 3 is entered from step 1 or 2; "Size it for this load" does it on demand.
+- Worm: largest wheel outside diameter picks the module. Compound: module and face width are inputs.
+- Step 6 runs the collision check once. 3D shaders are reused between edits.
+- Testers: `loads.js` (30 s), `walk.js` (75 s); `MTD_MECHS=a,b MTD_PART=-p1` runs `tester.js` / `human.js` in parallel parts.

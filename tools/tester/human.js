@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright-core');
 
 const PAGE = 'file:///' + path.resolve(__dirname, '../../page/app.html').replace(/\\/g, '/').replace(/ /g, '%20');
-const MECHS = ['spur', 'helical', 'bevel', 'worm', 'compound', 'planetary', 'cycloidal', 'harmonic', 'timing', 'chain', 'vbelt', 'capstan'];
+const MECHS = process.env.MTD_MECHS ? process.env.MTD_MECHS.split(',') : ['spur', 'helical', 'bevel', 'worm', 'compound', 'planetary', 'cycloidal', 'harmonic', 'timing', 'chain', 'vbelt', 'capstan'];
 const VIEWPORTS = [{ name: '1440x900', width: 1440, height: 900 }, { name: '1100x700', width: 1100, height: 700 }];
 const STEPS = [1, 2, 3, 4, 5, 6, 7, 8];
 const UPDATE_BASELINE = process.argv.includes('--baseline');
@@ -132,11 +132,11 @@ function lens() {
     await page.waitForFunction(() => window.Journey && window.MTD_DRIVE, null, { timeout: 60000 });
   };
   await boot();
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { window.__mtdResetting = true; localStorage.clear(); });
   await page.reload();
   await page.waitForFunction(() => window.Journey && window.MTD_DRIVE, null, { timeout: 60000 });
   const fresh = async mech => {
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => { window.__mtdResetting = true; localStorage.clear(); });
     await page.reload();
     await page.waitForFunction(() => window.Journey && window.MTD_DRIVE, null, { timeout: 60000 });
     await page.evaluate(m => { Journey.choose(m); }, mech);
@@ -293,6 +293,6 @@ function lens() {
   block('Minor: a person would be annoyed or confused', minor);
   if (changed.length) { lines.push('## Screens that changed since the baseline', '', ...changed.map(c => '- ' + c), '', 'If the change was intended, run `node human.js --baseline` to accept it.', ''); }
   if (!list.length && !changed.length) lines.push('Nothing found.');
-  fs.writeFileSync(path.join(__dirname, 'report-human.md'), lines.join('\n'));
+  fs.writeFileSync(path.join(__dirname, `report-human${process.env.MTD_PART || ''}.md`), lines.join('\n'));
   console.log(`done: ${major.length} serious, ${minor.length} minor, ${changed.length} changed screens`);
 })().catch(e => { console.error(e); process.exit(1); });
